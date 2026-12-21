@@ -6,6 +6,7 @@ Why code and not the prompt? An LLM can forget or invent. A set lookup cannot.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from jobscout.models import Job
@@ -34,8 +35,15 @@ class SeenStore:
           3. write it back as a JSON list    (self.path.write_text(json.dumps(sorted(...))))
         Stretch (what production code does): write to a temp file first, then
         os.replace(tmp, self.path), so a crash can't leave half a file.
+
         """
-        raise NotImplementedError("TODO(2a): implement SeenStore.add")
+        seen = self._load()
+        seen.add(job_id)
+        tmp = self.path.with_suffix(".tmp")           # write to a temp file first ...
+        tmp.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+        os.replace(tmp, self.path)                    # ... then swap it in atomically
+
+        
 
     def filter_unseen(self, jobs: list[Job]) -> list[Job]:
         """TODO(2b): return only the jobs whose id is NOT in the seen set, keeping order.
@@ -43,4 +51,8 @@ class SeenStore:
         Hint: load the set ONCE (not once per job) and use a list comprehension.
         Check yourself:  pytest tests/test_store.py
         """
-        raise NotImplementedError("TODO(2b): implement SeenStore.filter_unseen")
+        seen = self._load()
+
+                                 # load ONCE, not once per job
+        return [job for job in jobs if job.id not in seen]
+        
