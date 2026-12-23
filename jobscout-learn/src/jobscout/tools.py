@@ -36,7 +36,13 @@ def build_scout_tools(cache: dict[str, Job], store: SeenStore) -> list:
         #   4. return a LIST OF SMALL DICTS: id, title, company, tags (first 6 tags only)
         #      Do NOT return the description: cards are small so the Scout spends few tokens.
         # Check yourself:  pytest tests/test_tools.py
-        raise NotImplementedError("TODO(3): implement search_jobs")
+        jobs = fetch_remotive(keyword)
+        jobs = store.filter_unseen(jobs)
+        for job in jobs:
+            cache[job.id] = job
+        return [{"id": job.id, "title": job.title, "company": job.company,
+                 "tags": job.tags[:6]} for job in jobs]
+
 
     return [search_jobs]
 
